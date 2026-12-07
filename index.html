@@ -105,7 +105,7 @@ h2{font-size:16px;margin:4px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.11.16-1</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
+  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.07-1</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
   <div><button id="langBtn" onclick="toggleLang()" style="margin-right:6px">English</button><button onclick="openSettings()" data-en="⚙ Settings">⚙ 設定</button></div>
 </header>
 <div id="updBand" class="hidden" onclick="applyUpdate()" style="background:#2563eb;color:#fff;font-weight:700;text-align:center;padding:10px;font-size:16px;cursor:pointer"></div>
@@ -370,7 +370,12 @@ function edaOf(raw){
 // 「JT」「JY」形式のロット（納入日＋便＋ロット記号。例：2026102801 C0860）。納番がない形式の抜けチェックの単位にする
 function lotOf(raw){ const m = isJfmt(raw) && String(raw).match(/(20\d{8})\s+([A-Z]\d{4})\s/); return m ? m[1] + ' ' + m[2] : ''; }
 // 客先QR全文から納番（ラベルの「納番：J19780」。「10K」の次の6文字）を取り出す。枝番はこの納番の中の何枚目か（ラベルの「1/8」の1）
-function nbanOf(raw){ const m = String(raw||'').match(/10K([0-9A-Z]{6})20P/); return m ? m[1] : ''; }
+// エレ安城は「10K」の次が9文字（例：10KK00900101 20P → K00900101）。この欄を納番にする（同じ納番の中で「K7137Z」の数字が1枚ずつ続く）
+function nbanOf(raw){
+  const t = String(raw||'');
+  if(eleHin(t)){ const e = t.match(/10K([0-9A-Z]{6,12}?)20P/); return e ? e[1] : ''; }
+  const m = t.match(/10K([0-9A-Z]{6})20P/); return m ? m[1] : '';
+}
 function edaTxt(raw){ const e = edaOf(raw), n = nbanOf(raw); return e ? `${n ? '納番 ' + n + '　' : ''}枝番 ${e}　／　` : ''; }
 function learnLen(raw){ const L = [...String(raw).trim()].length; if(!L) return; cLens[L] = (cLens[L]||0) + 1; LS.set('cLens', cLens); }
 function looksCut(raw){
@@ -416,6 +421,7 @@ const EN_PATTERNS = [
   [/^QR全文で照合（(\d+)文字）$/, 'Full QR match ($1 chars)'],
   [/^読み取りが途中からになっています（(\d+)文字／いつもは(\d+)文字）。もう一度、客先かんばんを読み取ってください$/, 'The scan was cut off ($1 chars; usually $2). Scan the customer kanban again.'],
   [/^背番号 (.+)$/, 'Back no. $1'],
+  [/^品番 (\d{7})$/, 'Part no. $1'],   // エレ安城のOK表示
   [/^未納処理中（(.+)から）.*$/, 'BACKORDER MODE (since $1) — branch-number gaps do not lock the screen; wrong parts still lock.'],
   [/^新しい版があります（(.+)）。ここをタップして更新$/, 'A new version is available ($1). Tap here to update.']
 ];
@@ -481,7 +487,16 @@ function innerFields(raw){
 // 社内かんばんの形（AAA,品番,背番号,数量）か。①で読まれたときの読み順ズレ検出用
 function looksInner(raw){
   const f = hyph(toHalf(String(raw||''))).replace(/[、，]/g, ',').split(',').map(x=>x.trim());
-  return (f.length === 4 || f.length === 3) && /^[0-9A-Z]{5}-[0-9A-Z]{4,5}$/i.test(f[1]) && /^\d+$/.test(f[f.length-1]);
+  // 品番は「5桁-5桁」のほか、エレ安城の社内かんばんの「数字7桁」（例：AAA,3431780,0007,48）も社内かんばんとして見分ける
+  return (f.length === 4 || f.length === 3) && /^([0-9A-Z]{5}-[0-9A-Z]{4,5}|\d{7})$/i.test(f[1]) && /^\d+$/.test(f[f.length-1]);
+}
+// エレ安城の客先かんばんか。QRが「P」＋空白で始まり、「;00Z」…「;08Z品番7桁」の欄がある形（例：P    1LTZ7V4000…;08Z3431780    ;09Z…）。
+// エレ安城なら客先品番（7桁）を返す。違えば空。エレ安城は社内かんばんも同じ7桁の品番なので、品番だけで照合する（背番号はまぎらわしいので見ない）
+function eleHin(raw){
+  const t = String(raw||'');
+  if(!/^P\s/.test(t) || !/;00Z/.test(t)) return '';
+  const m = t.match(/;08Z(\d{7})\s*;/);
+  return m ? m[1] : '';
 }
 // 客先かんばんか。②で、①と同じかんばん（または照合OKになった客先かんばん）をもう一度読んでしまうと、自分自身と照合してOKになってしまうので、②では受け付けない。
 // 三五の補給かんばんのように、社内かんばんが客先と同じ長いQR形式のこともあるため、形（先頭の記号や文字数）では判断しない
@@ -658,6 +673,14 @@ function onScan(raw){
       // 社内かんばんを①で読んだ（読み順のズレ）。ロックせず案内し、ズレが続かないよう①のまま待つ
       imeWarn('これは社内かんばんです。① 客先かんばんから読んでください'); sound('ng'); return;
     }
+    const eh = eleHin(raw);
+    if(eh){
+      // エレ安城：照合方式の設定にかかわらず、客先品番（7桁）を取り出して、②で社内かんばんの品番と比べる
+      if(seenAt(key)) return fail('同じ客先かんばんを2回読み取りました', `品番 ${eh}　／　前回の読取：${seenAt(key)}`, {hin:eh, kind:'かんばん重複', raw});
+      if(gapLock(raw)) return;
+      cur = { raw, hin:eh, key, maker:'エレ安城', makerNote:'', whole:true }; lastRaw.c = raw; LS.set('lastRaw', lastRaw);
+      renderSteps(); sound('read'); return;
+    }
     if(howMode() === 'contain'){
       // 入っていればOK：客先はQR全文を使うので、メーカー判定・抜き取りはしない
       if(seenAt(key)) return fail('同じ客先かんばんを2回読み取りました', `${edaTxt(raw)}前回の読取：${seenAt(key)}`, {hin:'', kind:'かんばん重複', raw});
@@ -693,6 +716,25 @@ function onScan(raw){
     // 「入っていればOK」では、社内かんばんは短い形式なので、客先かんばんの形なら受け付けない。
     // 位置指定（三五など）では、社内かんばんも客先と同じ長いQRなので、形では見分けず、①と全く同じQRを2回読んだときだけ受け付けない
     if(cur.whole ? looksCustomer(raw, cur.raw) : raw.trim() === String(cur.raw).trim()){ imeWarn('これは客先かんばんです。② 社内かんばんを読み取ってください'); sound('ng'); return; }   // ロックはせず、②のまま待つ
+    const ceh = eleHin(cur.raw);
+    if(ceh){
+      // エレ安城：社内かんばん（AAA,品番7桁,背番,収容数）の品番が、客先品番と同じならOK。背番号は見ない
+      if(eleHin(raw)){ imeWarn('これは客先かんばんです。② 社内かんばんを読み取ってください'); sound('ng'); return; }   // エレ安城の社内かんばんは短い形式なので、客先の形なら受け付けない（ロックはせず、②のまま待つ）
+      lastRaw.i = raw; LS.set('lastRaw', lastRaw);
+      const ih = innerFields(raw).hin;
+      if(!ih){
+        return fail('社内かんばんの品番が見つかりません', `社内かんばんのQRに品番がありません（読取内容：${raw.slice(0,40)}）`, {hin:ceh, inner:raw.slice(0,40), kind:'社内品番なし', raw:cur.raw});
+      }
+      if(norm(ih) !== norm(ceh)){
+        return fail('品番不一致（誤品の可能性）', `客先：${ceh}　／　社内：${ih}（エレ安城は品番だけで照合）`, {hin:ceh, inner:ih, kind:'品番不一致', raw:cur.raw});
+      }
+      readC[cur.key] = now(); LS.set('readC', readC);
+      addLog(ceh, ih, 'OK', cur.raw, ['エレ安城：品番で照合（背番号は見ない）',
+        cur.recheck ? `NG後の再照合OK（NG 通し番号 ${cur.ngNo}）` : ''].filter(Boolean).join(' / '));
+      showOk(`品番 ${ceh}`);
+      cur = null; recheck = null; LS.set('recheck', null); renderSteps(); beep(true);
+      return;
+    }
     if(cur.whole){
       // 入っていればOK：社内かんばんの「5桁-5桁」の品番が、客先かんばんのQR全文の中にあるか探す
       lastRaw.i = raw; LS.set('lastRaw', lastRaw);
@@ -1025,7 +1067,7 @@ function findGaps(list){
     const e = l.r === 'OK' ? +(l.eda || edaOf(l.raw)) : 0, k = e ? groupOf(l.raw) : '';
     if(!k) continue;
     const a = runs[k] = runs[k] || [];
-    names[k] = {nb:l.nban || nbanOf(l.raw), lot:lotOf(l.raw), hin:l.hin};
+    names[k] = {nb:l.nban || nbanOf(l.raw), lot:lotOf(l.raw), hin:l.hin, ele:!!eleHin(l.raw)};
     let r = a[a.length-1];
     if(!r || r.set.has(e)){ r = {set:new Set(), seq:[]}; a.push(r); }
     r.set.add(e); r.seq.push(e);
@@ -1033,7 +1075,7 @@ function findGaps(list){
   for(const k in runs) runs[k].forEach((r, i) => {
     if(r.seq.length < 2) return;                                       // 1つだけでは向きが分からない
     const max = Math.max(...r.seq), min = Math.min(...r.seq), up = r.seq[0] < r.seq[1], miss = [];
-    for(let n = (up && names[k].nb) ? 1 : min; n < max; n++) if(!r.set.has(n)) miss.push(n);   // 増える向きの納番は1から数える
+    for(let n = (up && names[k].nb && !names[k].ele) ? 1 : min; n < max; n++) if(!r.set.has(n)) miss.push(n);   // 増える向きの納番は1から数える（エレ安城の連番は 7137 のような途中の数字から続くので、読んだ最小から数える）
     if(miss.length) out.push({key:k, hin:names[k].hin, nb:names[k].nb, lot:names[k].lot, lotNo:i+1, lots:runs[k].length, max, miss});
   });
   return out;
