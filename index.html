@@ -362,7 +362,6 @@ function seenAt(key){
 function isJfmt(t){ return /^J[A-Z][0-9A-Z]{7}/.test(String(t||'')); }
 function edaOf(raw){
   const t = String(raw||'');
-  if(eleHin(t)) return '';   // エレ安城のQRの「K2913Z」などは枝番ではないので、枝番は空にする（枝番の場所は、連続のデータで確かめてから決める）
   const j = isJfmt(t) && t.match(/(\d{6})\d{5}[0-9A-Z]{4}\d{6}\s*$/);
   if(j) return String(+j[1]);
   const m = t.match(/K(\d+)Z/);
@@ -371,7 +370,12 @@ function edaOf(raw){
 // 「JT」「JY」形式のロット（納入日＋便＋ロット記号。例：2026102801 C0860）。納番がない形式の抜けチェックの単位にする
 function lotOf(raw){ const m = isJfmt(raw) && String(raw).match(/(20\d{8})\s+([A-Z]\d{4})\s/); return m ? m[1] + ' ' + m[2] : ''; }
 // 客先QR全文から納番（ラベルの「納番：J19780」。「10K」の次の6文字）を取り出す。枝番はこの納番の中の何枚目か（ラベルの「1/8」の1）
-function nbanOf(raw){ const m = String(raw||'').match(/10K([0-9A-Z]{6})20P/); return m ? m[1] : ''; }
+// エレ安城は「10K」の次が9文字（例：10KK00900101 20P → K00900101）。この欄を納番にする（同じ納番の中で「K7137Z」の数字が1枚ずつ続く）
+function nbanOf(raw){
+  const t = String(raw||'');
+  if(eleHin(t)){ const e = t.match(/10K([0-9A-Z]{6,12}?)20P/); return e ? e[1] : ''; }
+  const m = t.match(/10K([0-9A-Z]{6})20P/); return m ? m[1] : '';
+}
 function edaTxt(raw){ const e = edaOf(raw), n = nbanOf(raw); return e ? `${n ? '納番 ' + n + '　' : ''}枝番 ${e}　／　` : ''; }
 function learnLen(raw){ const L = [...String(raw).trim()].length; if(!L) return; cLens[L] = (cLens[L]||0) + 1; LS.set('cLens', cLens); }
 function looksCut(raw){
@@ -1063,7 +1067,7 @@ function findGaps(list){
     const e = l.r === 'OK' ? +(l.eda || edaOf(l.raw)) : 0, k = e ? groupOf(l.raw) : '';
     if(!k) continue;
     const a = runs[k] = runs[k] || [];
-    names[k] = {nb:l.nban || nbanOf(l.raw), lot:lotOf(l.raw), hin:l.hin};
+    names[k] = {nb:l.nban || nbanOf(l.raw), lot:lotOf(l.raw), hin:l.hin, ele:!!eleHin(l.raw)};
     let r = a[a.length-1];
     if(!r || r.set.has(e)){ r = {set:new Set(), seq:[]}; a.push(r); }
     r.set.add(e); r.seq.push(e);
@@ -1071,7 +1075,7 @@ function findGaps(list){
   for(const k in runs) runs[k].forEach((r, i) => {
     if(r.seq.length < 2) return;                                       // 1つだけでは向きが分からない
     const max = Math.max(...r.seq), min = Math.min(...r.seq), up = r.seq[0] < r.seq[1], miss = [];
-    for(let n = (up && names[k].nb) ? 1 : min; n < max; n++) if(!r.set.has(n)) miss.push(n);   // 増える向きの納番は1から数える
+    for(let n = (up && names[k].nb && !names[k].ele) ? 1 : min; n < max; n++) if(!r.set.has(n)) miss.push(n);   // 増える向きの納番は1から数える（エレ安城の連番は 7137 のような途中の数字から続くので、読んだ最小から数える）
     if(miss.length) out.push({key:k, hin:names[k].hin, nb:names[k].nb, lot:names[k].lot, lotNo:i+1, lots:runs[k].length, max, miss});
   });
   return out;
