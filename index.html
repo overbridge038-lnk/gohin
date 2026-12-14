@@ -105,7 +105,7 @@ h2{font-size:16px;margin:4px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.14-2</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
+  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.14-3</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
   <div><button id="langBtn" onclick="toggleLang()" style="margin-right:6px">English</button><button onclick="openSettings()" data-en="⚙ Settings">⚙ 設定</button></div>
 </header>
 <div id="updBand" class="hidden" onclick="applyUpdate()" style="background:#2563eb;color:#fff;font-weight:700;text-align:center;padding:10px;font-size:16px;cursor:pointer"></div>
@@ -1844,18 +1844,21 @@ async function fbFlush(manual){
   fbBusy = true;
   try{
     const tok = await fbToken();
+    // 送るたびに Firebase 側の時刻（srvAt）を付ける。受け取る側はこの時刻で新しい分を探す
+    // （タブレットごとに時計がずれていても、受け取り漏れが出ないように。2026.12.14-3）
     while(q.length){
-      const x = q[0], fields = {};
-      Object.keys(x).forEach(k => fields[k] = fbVal(x[k]));
-      fields.sentAt = {timestampValue: new Date().toISOString()};
-      const url = `https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents/${FB.col}?documentId=${encodeURIComponent(fbDocId(x))}`;
-      const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + tok}, body:JSON.stringify({fields})});
-      if(!r.ok && r.status !== 409){            // 409＝もう送ってある記録（二重送信）なので送れた扱い
+      const part = q.slice(0, 100);
+      const base = `projects/${FB.project}/databases/(default)/documents/${FB.col}/`;
+      const writes = part.map(x => { const fields = {}; Object.keys(x).forEach(k => fields[k] = fbVal(x[k]));
+        fields.sentAt = {timestampValue: new Date().toISOString()};
+        return {update:{name: base + fbDocId(x), fields}, updateTransforms:[{fieldPath:'srvAt', setToServerValue:'REQUEST_TIME'}]}; });
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents:commit`, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + tok}, body:JSON.stringify({writes})});
+      if(!r.ok){
         const j = await r.json().catch(()=>({}));
         if(r.status === 401) fbIdTok = '';
         throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
       }
-      q = fbQ(); q.shift(); LS.set('fbq', q);
+      q = fbQ(); q.splice(0, part.length); LS.set('fbq', q);
     }
     fbErr = '';
   }catch(e){ fbErr = String(e.message||e); if(manual) alert('共有データへ送れませんでした（' + fbErr + '）。あとで自動で送り直します'); }
@@ -1876,7 +1879,7 @@ window.addEventListener('online', () => fbFlush()); setInterval(fbFlush, 30 * 10
    20秒ごとに、全タブレットの照合OKの記録（直近36時間）を受け取っておき、客先かんばんを読んだ瞬間に手元で照らし合わせる。
    ほかの端末で読み済みなら、今の重複と同じロック（解除番号のみ）にする。受け取れないときは今まで通り（この端末の記録だけで判定）。 */
 const FBSEEN = new Map();          // 客先QR全文 → {dev, t}
-let fbSeenCur = null, fbPullBusy = false;
+let fbSeenCur = null, fbPullBusy = false, fbLegacyDone = false;
 function fbSeenAt(key){
   if(!FBSEEN.size) return null;
   const hit = FBSEEN.get(key); if(hit) return hit;
@@ -1889,25 +1892,26 @@ async function fbPull(){
   fbPullBusy = true;
   try{
     const tok = await fbToken();
-    if(!fbSeenCur) fbSeenCur = new Date(Date.now() - 36*3600e3).toISOString();
-    for(let guard = 0; guard < 20; guard++){
-      const from = new Date(new Date(fbSeenCur).getTime() - 120e3).toISOString();   // 端末の時計のずれ・送信待ちの分を読み直す
-      const body = {structuredQuery:{from:[{collectionId:FB.col}], where:{fieldFilter:{field:{fieldPath:'sentAt'}, op:'GREATER_THAN', value:{timestampValue:from}}}, orderBy:[{field:{fieldPath:'sentAt'}, direction:'ASCENDING'}], limit:500}};
+    const sv = (f, k) => { const x = f[k]; return x ? String(x.stringValue ?? x.integerValue ?? x.timestampValue ?? '') : ''; };
+    const take = f => { const dev = sv(f, 'dev'), raw = sv(f, 'raw').trim();
+      if(sv(f, 'r') !== 'OK' || !raw || dev === (cfg.dev || '')) return;   // 自分の記録はこの端末の読取済みで見ている
+      if(!FBSEEN.has(raw)) FBSEEN.set(raw, {dev: dev || '端末不明', t: sv(f, 't').slice(11) || sv(f, 't')}); };
+    const query = async (field, from) => {
+      const body = {structuredQuery:{from:[{collectionId:FB.col}], where:{fieldFilter:{field:{fieldPath:field}, op:'GREATER_THAN', value:{timestampValue:from}}}, orderBy:[{field:{fieldPath:field}, direction:'ASCENDING'}], limit:500}};
       const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents:runQuery`, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + tok}, body:JSON.stringify(body)});
-      if(!r.ok){ if(r.status === 401) fbIdTok = ''; break; }
-      const arr = await r.json();
-      const docs = (Array.isArray(arr) ? arr : []).filter(x => x.document).map(x => x.document.fields || {});
-      let last = fbSeenCur;
-      const sv = (f, k) => { const x = f[k]; return x ? String(x.stringValue ?? x.integerValue ?? x.timestampValue ?? '') : ''; };
-      for(const f of docs){
-        const st = sv(f, 'sentAt'); if(st > last) last = st;
-        const dev = sv(f, 'dev'), raw = sv(f, 'raw').trim();
-        if(sv(f, 'r') !== 'OK' || !raw || dev === (cfg.dev || '')) continue;   // 自分の記録はこの端末の読取済みで見ている
-        if(!FBSEEN.has(raw)) FBSEEN.set(raw, {dev: dev || '端末不明', t: sv(f, 't').slice(11) || sv(f, 't')});
-      }
-      const more = docs.length === 500 && last > fbSeenCur;
-      fbSeenCur = last;
-      if(!more) break;
+      if(!r.ok){ if(r.status === 401) fbIdTok = ''; throw new Error('HTTP ' + r.status); }
+      const arr = await r.json(); return (Array.isArray(arr) ? arr : []).filter(x => x.document).map(x => x.document.fields || {}); };
+    const since = new Date(Date.now() - 36*3600e3).toISOString();
+    // 前の版（srvAtなし）で送られた記録は、開いたときに1回だけ送信時刻で受け取る
+    if(!fbLegacyDone){ let cur = since;
+      for(let g = 0; g < 20; g++){ const docs = await query('sentAt', cur); docs.forEach(take); const l = docs.length ? sv(docs[docs.length-1], 'sentAt') : cur; if(docs.length < 500 || l <= cur) break; cur = l; }
+      fbLegacyDone = true; }
+    if(!fbSeenCur) fbSeenCur = since;
+    for(let g = 0; g < 20; g++){
+      const from = new Date(new Date(fbSeenCur).getTime() - 60e3).toISOString();   // Firebase側の時刻なので、1分の重なりで十分
+      const docs = await query('srvAt', from); docs.forEach(take);
+      let last = fbSeenCur; for(const f of docs){ const st = sv(f, 'srvAt'); if(st > last) last = st; }
+      const more = docs.length === 500 && last > fbSeenCur; fbSeenCur = last; if(!more) break;
     }
   }catch(e){}
   fbPullBusy = false;
