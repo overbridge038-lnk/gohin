@@ -105,7 +105,7 @@ h2{font-size:16px;margin:4px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.14-1</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
+  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.14-2</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
   <div><button id="langBtn" onclick="toggleLang()" style="margin-right:6px">English</button><button onclick="openSettings()" data-en="⚙ Settings">⚙ 設定</button></div>
 </header>
 <div id="updBand" class="hidden" onclick="applyUpdate()" style="background:#2563eb;color:#fff;font-weight:700;text-align:center;padding:10px;font-size:16px;cursor:pointer"></div>
@@ -366,7 +366,9 @@ function seenAt(key){
   if(readC[key]) return readC[key];
   if([...key].length < 20) return '';
   for(const k in readC){ if(k.length >= 20 && (k.endsWith(key) || key.endsWith(k))) return readC[k]; }
-  return '';
+  // ほかのタブレットで照合OKになったかんばん（リアルタイム共有・Firebase）。「時刻（端末名）」で返す
+  const o = (typeof fbSeenAt === 'function') ? fbSeenAt(key) : null;
+  return o ? `${o.t}（${o.dev}で読取済み）` : '';
 }
 // 客先QR全文から、かんばん枚数の枝番（「K」と「Z」の間の数字。例：…P017K34Z… → 34）を取り出す。なければ空
 // もう1つの形式（「JT」「JY」など、J＋英字＋英数字7文字で始まるQR。例：JT3485900…、JT7364Z6R6…）は、末尾が「枝番6桁＋収容数5桁＋背番号4文字＋日付6桁」。ラベルの「枝番 2106」（002106）を枝番にする
@@ -1870,6 +1872,49 @@ function fbRender(){
   b.style.color = n && !fbErr ? '#111' : '#fff';
 }
 window.addEventListener('online', () => fbFlush()); setInterval(fbFlush, 30 * 1000); fbRender(); setTimeout(fbFlush, 2000);
+/* ---------- ほかのタブレットとの重複（リアルタイム共有）2026.12.14-2 ----------
+   20秒ごとに、全タブレットの照合OKの記録（直近36時間）を受け取っておき、客先かんばんを読んだ瞬間に手元で照らし合わせる。
+   ほかの端末で読み済みなら、今の重複と同じロック（解除番号のみ）にする。受け取れないときは今まで通り（この端末の記録だけで判定）。 */
+const FBSEEN = new Map();          // 客先QR全文 → {dev, t}
+let fbSeenCur = null, fbPullBusy = false;
+function fbSeenAt(key){
+  if(!FBSEEN.size) return null;
+  const hit = FBSEEN.get(key); if(hit) return hit;
+  if([...key].length < 20) return null;
+  for(const [k, v] of FBSEEN){ if(k.length >= 20 && (k.endsWith(key) || key.endsWith(k))) return v; }
+  return null;
+}
+async function fbPull(){
+  if(fbPullBusy || !fbAuth() || !navigator.onLine || document.hidden) return;
+  fbPullBusy = true;
+  try{
+    const tok = await fbToken();
+    if(!fbSeenCur) fbSeenCur = new Date(Date.now() - 36*3600e3).toISOString();
+    for(let guard = 0; guard < 20; guard++){
+      const from = new Date(new Date(fbSeenCur).getTime() - 120e3).toISOString();   // 端末の時計のずれ・送信待ちの分を読み直す
+      const body = {structuredQuery:{from:[{collectionId:FB.col}], where:{fieldFilter:{field:{fieldPath:'sentAt'}, op:'GREATER_THAN', value:{timestampValue:from}}}, orderBy:[{field:{fieldPath:'sentAt'}, direction:'ASCENDING'}], limit:500}};
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents:runQuery`, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + tok}, body:JSON.stringify(body)});
+      if(!r.ok){ if(r.status === 401) fbIdTok = ''; break; }
+      const arr = await r.json();
+      const docs = (Array.isArray(arr) ? arr : []).filter(x => x.document).map(x => x.document.fields || {});
+      let last = fbSeenCur;
+      const sv = (f, k) => { const x = f[k]; return x ? String(x.stringValue ?? x.integerValue ?? x.timestampValue ?? '') : ''; };
+      for(const f of docs){
+        const st = sv(f, 'sentAt'); if(st > last) last = st;
+        const dev = sv(f, 'dev'), raw = sv(f, 'raw').trim();
+        if(sv(f, 'r') !== 'OK' || !raw || dev === (cfg.dev || '')) continue;   // 自分の記録はこの端末の読取済みで見ている
+        if(!FBSEEN.has(raw)) FBSEEN.set(raw, {dev: dev || '端末不明', t: sv(f, 't').slice(11) || sv(f, 't')});
+      }
+      const more = docs.length === 500 && last > fbSeenCur;
+      fbSeenCur = last;
+      if(!more) break;
+    }
+  }catch(e){}
+  fbPullBusy = false;
+}
+setInterval(fbPull, 20 * 1000); setTimeout(fbPull, 3000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) fbPull(); });
+window.addEventListener('online', () => fbPull());
 </script>
 </body>
 </html>
