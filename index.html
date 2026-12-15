@@ -105,7 +105,7 @@ h2{font-size:16px;margin:4px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.15-1</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
+  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.15-2</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
   <div><button id="langBtn" onclick="toggleLang()" style="margin-right:6px">English</button><button onclick="openSettings()" data-en="⚙ Settings">⚙ 設定</button></div>
 </header>
 <div id="updBand" class="hidden" onclick="applyUpdate()" style="background:#2563eb;color:#fff;font-weight:700;text-align:center;padding:10px;font-size:16px;cursor:pointer"></div>
@@ -1883,9 +1883,15 @@ window.addEventListener('online', () => fbFlush()); setInterval(fbFlush, 30 * 10
    ・前回の続きは Firebase 側の時刻（srvAt）で5秒だけ重ねて読む（前は60秒重ねて毎回読み直していた） */
 const FBSEEN = new Map();          // 客先QR全文 → {dev, t, s(受け取った記録のsrvAt)}
 let fbSeenCur = null, fbPullBusy = false;
-(function(){ try{ const o = LS.get('fbseen', null); if(o && o.cur){ const lim = new Date(Date.now() - 36*3600e3).toISOString();
-  fbSeenCur = o.cur < lim ? lim : o.cur; (o.m || []).forEach(x => { if(x[3] >= lim) FBSEEN.set(x[0], {dev:x[1], t:x[2], s:x[3]}); }); } }catch(e){} })();
-function fbSeenSave(){ try{ const lim = new Date(Date.now() - 36*3600e3).toISOString(), m = [];
+/* 2026.12.15-2：はじめての端末・長く閉じていた端末は「今日の0時か12時間前の早いほう」からだけ受け取る（前は36時間分を全部読んでいた）。
+   「どこまで受け取ったか」は小さい別のキー gohin_fbcur にも残す（一覧 gohin_fbseen が保存できなくても位置は消えない） */
+function fbSeenFloor(){ const d = new Date(); d.setHours(0,0,0,0); return new Date(Math.min(d.getTime(), Date.now() - 12*3600e3)).toISOString(); }
+(function(){ try{ const o = LS.get('fbseen', null); const lim = new Date(Date.now() - 36*3600e3).toISOString();
+  if(o && o.cur){ fbSeenCur = o.cur; (o.m || []).forEach(x => { if(x[3] >= lim) FBSEEN.set(x[0], {dev:x[1], t:x[2], s:x[3]}); }); }
+  const c = LS.get('fbcur', null); if(c && (!fbSeenCur || c > fbSeenCur)) fbSeenCur = c;
+  const fl = fbSeenFloor(); if(fbSeenCur && fbSeenCur < fl) fbSeenCur = fl; }catch(e){} })();
+function fbSeenSave(){ try{ if(fbSeenCur) LS.set('fbcur', fbSeenCur); }catch(e){}
+  try{ const lim = new Date(Date.now() - 36*3600e3).toISOString(), m = [];
   for(const [k, v] of FBSEEN){ if(v.s >= lim) m.push([k, v.dev, v.t, v.s]); else FBSEEN.delete(k); }
   LS.set('fbseen', {cur: fbSeenCur, m}); }catch(e){} }
 function fbSeenAt(key){
@@ -1901,7 +1907,7 @@ async function fbPull(){
   try{
     const tok = await fbToken();
     const sv = (f, k) => { const x = f[k]; return x ? String(x.stringValue ?? x.integerValue ?? x.timestampValue ?? '') : ''; };
-    if(!fbSeenCur) fbSeenCur = new Date(Date.now() - 36*3600e3).toISOString();
+    { const fl = fbSeenFloor(); if(!fbSeenCur || fbSeenCur < fl) fbSeenCur = fl; }
     let changed = false;
     for(let g = 0; g < 20; g++){
       const from = new Date(new Date(fbSeenCur).getTime() - 5e3).toISOString();
