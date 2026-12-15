@@ -105,7 +105,7 @@ h2{font-size:16px;margin:4px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.14-3</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
+  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.15-1</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
   <div><button id="langBtn" onclick="toggleLang()" style="margin-right:6px">English</button><button onclick="openSettings()" data-en="⚙ Settings">⚙ 設定</button></div>
 </header>
 <div id="updBand" class="hidden" onclick="applyUpdate()" style="background:#2563eb;color:#fff;font-weight:700;text-align:center;padding:10px;font-size:16px;cursor:pointer"></div>
@@ -1875,11 +1875,19 @@ function fbRender(){
   b.style.color = n && !fbErr ? '#111' : '#fff';
 }
 window.addEventListener('online', () => fbFlush()); setInterval(fbFlush, 30 * 1000); fbRender(); setTimeout(fbFlush, 2000);
-/* ---------- ほかのタブレットとの重複（リアルタイム共有）2026.12.14-2 ----------
-   20秒ごとに、全タブレットの照合OKの記録（直近36時間）を受け取っておき、客先かんばんを読んだ瞬間に手元で照らし合わせる。
-   ほかの端末で読み済みなら、今の重複と同じロック（解除番号のみ）にする。受け取れないときは今まで通り（この端末の記録だけで判定）。 */
-const FBSEEN = new Map();          // 客先QR全文 → {dev, t}
-let fbSeenCur = null, fbPullBusy = false, fbLegacyDone = false;
+/* ---------- ほかのタブレットとの重複（リアルタイム共有）2026.12.15-1 ----------
+   30秒ごとに、全タブレットの照合OKの記録のうち「前回より新しい分だけ」を受け取り、客先かんばんを読んだ瞬間に手元で照らし合わせる。
+   ほかの端末で読み済みなら、今の重複と同じロック（解除番号のみ）にする。受け取れないときは今まで通り（この端末の記録だけで判定）。
+   Firebaseの無料枠（読み取り 1日5万回）に収めるため（12/14に超えた）：
+   ・受け取った一覧と「どこまで受け取ったか」を端末に残し、開き直しても全部を読み直さない
+   ・前回の続きは Firebase 側の時刻（srvAt）で5秒だけ重ねて読む（前は60秒重ねて毎回読み直していた） */
+const FBSEEN = new Map();          // 客先QR全文 → {dev, t, s(受け取った記録のsrvAt)}
+let fbSeenCur = null, fbPullBusy = false;
+(function(){ try{ const o = LS.get('fbseen', null); if(o && o.cur){ const lim = new Date(Date.now() - 36*3600e3).toISOString();
+  fbSeenCur = o.cur < lim ? lim : o.cur; (o.m || []).forEach(x => { if(x[3] >= lim) FBSEEN.set(x[0], {dev:x[1], t:x[2], s:x[3]}); }); } }catch(e){} })();
+function fbSeenSave(){ try{ const lim = new Date(Date.now() - 36*3600e3).toISOString(), m = [];
+  for(const [k, v] of FBSEEN){ if(v.s >= lim) m.push([k, v.dev, v.t, v.s]); else FBSEEN.delete(k); }
+  LS.set('fbseen', {cur: fbSeenCur, m}); }catch(e){} }
 function fbSeenAt(key){
   if(!FBSEEN.size) return null;
   const hit = FBSEEN.get(key); if(hit) return hit;
@@ -1893,30 +1901,31 @@ async function fbPull(){
   try{
     const tok = await fbToken();
     const sv = (f, k) => { const x = f[k]; return x ? String(x.stringValue ?? x.integerValue ?? x.timestampValue ?? '') : ''; };
-    const take = f => { const dev = sv(f, 'dev'), raw = sv(f, 'raw').trim();
-      if(sv(f, 'r') !== 'OK' || !raw || dev === (cfg.dev || '')) return;   // 自分の記録はこの端末の読取済みで見ている
-      if(!FBSEEN.has(raw)) FBSEEN.set(raw, {dev: dev || '端末不明', t: sv(f, 't').slice(11) || sv(f, 't')}); };
-    const query = async (field, from) => {
-      const body = {structuredQuery:{from:[{collectionId:FB.col}], where:{fieldFilter:{field:{fieldPath:field}, op:'GREATER_THAN', value:{timestampValue:from}}}, orderBy:[{field:{fieldPath:field}, direction:'ASCENDING'}], limit:500}};
-      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents:runQuery`, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + tok}, body:JSON.stringify(body)});
-      if(!r.ok){ if(r.status === 401) fbIdTok = ''; throw new Error('HTTP ' + r.status); }
-      const arr = await r.json(); return (Array.isArray(arr) ? arr : []).filter(x => x.document).map(x => x.document.fields || {}); };
-    const since = new Date(Date.now() - 36*3600e3).toISOString();
-    // 前の版（srvAtなし）で送られた記録は、開いたときに1回だけ送信時刻で受け取る
-    if(!fbLegacyDone){ let cur = since;
-      for(let g = 0; g < 20; g++){ const docs = await query('sentAt', cur); docs.forEach(take); const l = docs.length ? sv(docs[docs.length-1], 'sentAt') : cur; if(docs.length < 500 || l <= cur) break; cur = l; }
-      fbLegacyDone = true; }
-    if(!fbSeenCur) fbSeenCur = since;
+    if(!fbSeenCur) fbSeenCur = new Date(Date.now() - 36*3600e3).toISOString();
+    let changed = false;
     for(let g = 0; g < 20; g++){
-      const from = new Date(new Date(fbSeenCur).getTime() - 60e3).toISOString();   // Firebase側の時刻なので、1分の重なりで十分
-      const docs = await query('srvAt', from); docs.forEach(take);
-      let last = fbSeenCur; for(const f of docs){ const st = sv(f, 'srvAt'); if(st > last) last = st; }
-      const more = docs.length === 500 && last > fbSeenCur; fbSeenCur = last; if(!more) break;
+      const from = new Date(new Date(fbSeenCur).getTime() - 5e3).toISOString();
+      const body = {structuredQuery:{from:[{collectionId:FB.col}], where:{fieldFilter:{field:{fieldPath:'srvAt'}, op:'GREATER_THAN', value:{timestampValue:from}}}, orderBy:[{field:{fieldPath:'srvAt'}, direction:'ASCENDING'}], limit:500}};
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents:runQuery`, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + tok}, body:JSON.stringify(body)});
+      if(!r.ok){ if(r.status === 401) fbIdTok = ''; break; }
+      const arr = await r.json();
+      const docs = (Array.isArray(arr) ? arr : []).filter(x => x.document).map(x => x.document.fields || {});
+      let last = fbSeenCur;
+      for(const f of docs){
+        const st = sv(f, 'srvAt'); if(st > last) last = st;
+        const dev = sv(f, 'dev'), raw = sv(f, 'raw').trim();
+        if(sv(f, 'r') !== 'OK' || !raw || dev === (cfg.dev || '')) continue;   // 自分の記録はこの端末の読取済みで見ている
+        if(!FBSEEN.has(raw)){ FBSEEN.set(raw, {dev: dev || '端末不明', t: sv(f, 't').slice(11) || sv(f, 't'), s: st}); changed = true; }
+      }
+      const more = docs.length === 500 && last > fbSeenCur;
+      if(last !== fbSeenCur){ fbSeenCur = last; changed = true; }
+      if(!more) break;
     }
+    if(changed) fbSeenSave();
   }catch(e){}
   fbPullBusy = false;
 }
-setInterval(fbPull, 20 * 1000); setTimeout(fbPull, 3000);
+setInterval(fbPull, 30 * 1000); setTimeout(fbPull, 3000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) fbPull(); });
 window.addEventListener('online', () => fbPull());
 </script>
