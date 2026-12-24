@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>誤品照合 gohin</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEmklEQVR4AexbW2wUVRj+z2mF1oAERNruSrut8YImgpdNvDwYIgHkVjDRKOlu1QY00dhHEyK2GxIT3+yjEnS7Vo0mCsqtJTzAAy9QrgnQC5ctsMtCQsulDzSwe/j/IdPszswO7Mx0Od2ZyXzbPWfO+b//+84/0+3MloPJNvODhhn+ptqwLxTYhujzhQM3/eGAkBmUI+I05ru1JlQbIg0mEsHQgDkf11dhgI7HKzMp4LyTMWhEPM8AppsFk+EY5Yh4AfNdzRmPkQZcsB9Jk1F+OgP8TXXLy8vFAAb4GidUICb7ThpaSZOvee4qrZhsAxiWTrtgsB3FP6EdONnbiqYM3+YP1X2LWrBI8BX3cQNqmurWYm8bww37S3JHaQwY2+QPBZpVgYoB1eG6hYxBFNyyMfjZF65dRHIVA7hgrYyxcupwCR4Dwb8irbwqVDUHQOguDnSwtCFWPfVJoJqXQ+X7uPoMXLaR5ilpWE2nwEdWtW9v2woyYEVwmSUJAu4bsMDK7GkV0+CVhgVSYPaM2VYkAAN4g+MrfVCwFGDST2JQwVHEVIRb96lkgFvFK7o9AxQbXPSilepVgNYRp9pnLp+Fp5vrHUE6k3YqLV0crwJ0lrisw6sAly24Tu6EVUDllApY8upiR1DGy3SJO9UxYQb4n/TDltafHIFTYo3iTJgBRmQy9nkGyLgqxczJq4Biui0jl1cBVldl9PYobO75RQqcHDplVYbx0+GHjRb5YxPIgEODvXlTftAB7xR4kEOlfty0At6dvxDa1m50HOuWtuT4+uLceY5zqHkvD76Xw6VtmBoQfC4I65Z85jjWvNmYk0d9dcBxDjXvt+e9lcOlbZgaoB1cim3PgFJc1UI0eRVQiFulONarADur+v3fP0BLx+c6/Lq3005Y3dzuw3t0HCqvnY/BRGSrAo6fPwE9R/bocPbyOYrtGJLDSR2Hyjt8a8QWjy0DbDFLMtkzQJKFeGRplFwFFOqkZ0ChjmWPn1//suGjr2dqGrKH2X7vm+Uz5KFHb7Omz7QV31YFbPjwG8NHX58uGv8ytq3k1MlLX1tsyEOP3oLPvq4Os/TTlgGWGCWbRAaMSZZT8dIRcIMLAaniMcrFJABSVAHH5EqrqNn0cXRhX1EpJSJjAN2clUG3RDkVNZU0aufJaLwPrwM9Vpj7EwNw9NwxHYauXrASLu+c1MgVHYfKOzJq7a9B1PxfKhqP0zUAQLBWZC/4t8F3XRFYGVmjw+aeLRjOuX1X724dh8p7cKDXCtHYGLv7JU1UDEh2ne8HAV9QhyuQyay/FruUIK2KAfQm8Vs8ihfECL1X8c+Bf/PeiaE7Mqcv9qlDc35G98ZMvyK7rC33f7R6Bw+b8vy5/6+c+NmNlo71plwbYhuzh+M6QyTRdSGmdo4bQB3JWLxdsHQjnh83qT2YPJP3TgzdkRm+NUzDbOPK9aumPPmMLoRY0ZQRK0hj9rwcA+hAsvPi/yxz5yUBYge1SwGkhTQluoZ2avXoDKABid8Tl5KxoZUZln4HT4t2vEruRgf7hRCjdFwmaHOhHDHnASVngAhpIC2kSTuW2vcAAAD//z0srXAAAAAGSURBVAMAa59Q0edlW7cAAAAASUVORK5CYII=">
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <style>
 :root{--ok:#16a34a;--ng:#dc2626;--bg:#f3f4f6;--card:#fff;--tx:#111827;--sub:#6b7280;--pri:#2563eb;}
@@ -105,7 +106,7 @@ h2{font-size:16px;margin:4px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.11.13-3</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
+  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.24-1</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
   <div><button id="langBtn" onclick="toggleLang()" style="margin-right:6px">English</button><button onclick="openSettings()" data-en="⚙ Settings">⚙ 設定</button></div>
 </header>
 <div id="updBand" class="hidden" onclick="applyUpdate()" style="background:#2563eb;color:#fff;font-weight:700;text-align:center;padding:10px;font-size:16px;cursor:pointer"></div>
@@ -266,6 +267,18 @@ h2{font-size:16px;margin:4px 0 10px}
     </div>
 
     <div class="card">
+      <h2>リアルタイム共有（Firebase）</h2>
+      <p class="hint">ログインすると、読み取った記録を出荷場の共有データ（Firebase）へも送ります。全タブレットで残り枚数を共有するための準備です。タブレット内の記録とドライブへの送信は今まで通り残ります。パスワードはこの端末に保存しません。</p>
+      <div class="row"><label>メール</label><input id="fbEmail" type="email" placeholder="shukka@itsuwa.local"></div>
+      <div class="row"><label>パスワード</label><input id="fbPass" type="password" placeholder="ログインするときだけ入力"></div>
+      <div class="row">
+        <button class="btn" onclick="fbLogin()">ログイン</button>
+        <button class="btn gray" onclick="fbLogout()">ログアウト</button>
+      </div>
+      <p class="hint" id="fbState">未ログイン</p>
+    </div>
+
+    <div class="card">
       <h2>解除パスワード（担当者が設定）</h2>
       <div class="row"><label>新しい番号</label><input id="cfgPw" type="password" inputmode="numeric" placeholder="変更しない場合は空欄"></div>
       <p class="hint">NGの解除と、この管理設定画面に入るときだけ使います。作業者には教えない番号にしてください。</p>
@@ -354,20 +367,30 @@ function seenAt(key){
   if(readC[key]) return readC[key];
   if([...key].length < 20) return '';
   for(const k in readC){ if(k.length >= 20 && (k.endsWith(key) || key.endsWith(k))) return readC[k]; }
-  return '';
+  // ほかのタブレットで照合OKになったかんばん（リアルタイム共有・Firebase）。「時刻（端末名）」で返す
+  const o = (typeof fbSeenAt === 'function') ? fbSeenAt(key) : null;
+  return o ? `${o.t}（${o.dev}で読取済み）` : '';
 }
 // 客先QR全文から、かんばん枚数の枝番（「K」と「Z」の間の数字。例：…P017K34Z… → 34）を取り出す。なければ空
-// もう1つの形式（「JT」「JY」など、J＋英字＋数字7桁で始まるQR）は、末尾が「枝番6桁＋収容数5桁＋背番号4文字＋日付6桁」。ラベルの「枝番 2106」（002106）を枝番にする
+// もう1つの形式（「JT」「JY」など、J＋英字＋英数字7文字で始まるQR。例：JT3485900…、JT7364Z6R6…）は、末尾が「枝番6桁＋収容数5桁＋背番号4文字＋日付6桁」。ラベルの「枝番 2106」（002106）を枝番にする
+// （以前は「J＋英字＋数字7桁」だけを見ていたため、JT7364Z6R6… のように英字が混じるQRで、枝番が取り出せなかった）
+function isJfmt(t){ return /^J[A-Z][0-9A-Z]{7}/.test(String(t||'')); }
 function edaOf(raw){
-  const t = String(raw||''), m = t.match(/K(\d+)Z/);
-  if(m) return String(+m[1]);
-  const j = /^J[A-Z]\d{7}/.test(t) && t.match(/(\d{6})\d{5}[0-9A-Z]{4}\d{6}\s*$/);
-  return j ? String(+j[1]) : '';
+  const t = String(raw||'');
+  const j = isJfmt(t) && t.match(/(\d{6})\d{5}[0-9A-Z]{4}\d{6}\s*$/);
+  if(j) return String(+j[1]);
+  const m = t.match(/K(\d+)Z/);
+  return m ? String(+m[1]) : '';
 }
 // 「JT」「JY」形式のロット（納入日＋便＋ロット記号。例：2026102801 C0860）。納番がない形式の抜けチェックの単位にする
-function lotOf(raw){ const m = /^J[A-Z]\d{7}/.test(String(raw||'')) && String(raw).match(/(20\d{8})\s+([A-Z]\d{4})\s/); return m ? m[1] + ' ' + m[2] : ''; }
+function lotOf(raw){ const m = isJfmt(raw) && String(raw).match(/(20\d{8})\s+([A-Z]\d{4})\s/); return m ? m[1] + ' ' + m[2] : ''; }
 // 客先QR全文から納番（ラベルの「納番：J19780」。「10K」の次の6文字）を取り出す。枝番はこの納番の中の何枚目か（ラベルの「1/8」の1）
-function nbanOf(raw){ const m = String(raw||'').match(/10K([0-9A-Z]{6})20P/); return m ? m[1] : ''; }
+// エレ安城は「10K」の次が9文字（例：10KK00900101 20P → K00900101）。この欄を納番にする（同じ納番の中で「K7137Z」の数字が1枚ずつ続く）
+function nbanOf(raw){
+  const t = String(raw||'');
+  if(eleHin(t)){ const e = t.match(/10K([0-9A-Z]{6,12}?)20P/); return e ? e[1] : ''; }
+  const m = t.match(/10K([0-9A-Z]{6})20P/); return m ? m[1] : '';
+}
 function edaTxt(raw){ const e = edaOf(raw), n = nbanOf(raw); return e ? `${n ? '納番 ' + n + '　' : ''}枝番 ${e}　／　` : ''; }
 function learnLen(raw){ const L = [...String(raw).trim()].length; if(!L) return; cLens[L] = (cLens[L]||0) + 1; LS.set('cLens', cLens); }
 function looksCut(raw){
@@ -413,6 +436,7 @@ const EN_PATTERNS = [
   [/^QR全文で照合（(\d+)文字）$/, 'Full QR match ($1 chars)'],
   [/^読み取りが途中からになっています（(\d+)文字／いつもは(\d+)文字）。もう一度、客先かんばんを読み取ってください$/, 'The scan was cut off ($1 chars; usually $2). Scan the customer kanban again.'],
   [/^背番号 (.+)$/, 'Back no. $1'],
+  [/^品番 (\d{7})$/, 'Part no. $1'],   // エレ安城のOK表示
   [/^未納処理中（(.+)から）.*$/, 'BACKORDER MODE (since $1) — branch-number gaps do not lock the screen; wrong parts still lock.'],
   [/^新しい版があります（(.+)）。ここをタップして更新$/, 'A new version is available ($1). Tap here to update.']
 ];
@@ -478,7 +502,16 @@ function innerFields(raw){
 // 社内かんばんの形（AAA,品番,背番号,数量）か。①で読まれたときの読み順ズレ検出用
 function looksInner(raw){
   const f = hyph(toHalf(String(raw||''))).replace(/[、，]/g, ',').split(',').map(x=>x.trim());
-  return (f.length === 4 || f.length === 3) && /^[0-9A-Z]{5}-[0-9A-Z]{4,5}$/i.test(f[1]) && /^\d+$/.test(f[f.length-1]);
+  // 品番は「5桁-5桁」のほか、エレ安城の社内かんばんの「数字7桁」（例：AAA,3431780,0007,48）も社内かんばんとして見分ける
+  return (f.length === 4 || f.length === 3) && /^([0-9A-Z]{5}-[0-9A-Z]{4,5}|\d{7})$/i.test(f[1]) && /^\d+$/.test(f[f.length-1]);
+}
+// エレ安城の客先かんばんか。QRが「P」＋空白で始まり、「;00Z」…「;08Z品番7桁」の欄がある形（例：P    1LTZ7V4000…;08Z3431780    ;09Z…）。
+// エレ安城なら客先品番（7桁）を返す。違えば空。エレ安城は社内かんばんも同じ7桁の品番なので、品番だけで照合する（背番号はまぎらわしいので見ない）
+function eleHin(raw){
+  const t = String(raw||'');
+  if(!/^P\s/.test(t) || !/;00Z/.test(t)) return '';
+  const m = t.match(/;08Z(\d{7})\s*;/);
+  return m ? m[1] : '';
 }
 // 客先かんばんか。②で、①と同じかんばん（または照合OKになった客先かんばん）をもう一度読んでしまうと、自分自身と照合してOKになってしまうので、②では受け付けない。
 // 三五の補給かんばんのように、社内かんばんが客先と同じ長いQR形式のこともあるため、形（先頭の記号や文字数）では判断しない
@@ -655,6 +688,14 @@ function onScan(raw){
       // 社内かんばんを①で読んだ（読み順のズレ）。ロックせず案内し、ズレが続かないよう①のまま待つ
       imeWarn('これは社内かんばんです。① 客先かんばんから読んでください'); sound('ng'); return;
     }
+    const eh = eleHin(raw);
+    if(eh){
+      // エレ安城：照合方式の設定にかかわらず、客先品番（7桁）を取り出して、②で社内かんばんの品番と比べる
+      if(seenAt(key)) return fail('同じ客先かんばんを2回読み取りました', `品番 ${eh}　／　前回の読取：${seenAt(key)}`, {hin:eh, kind:'かんばん重複', raw});
+      if(gapLock(raw)) return;
+      cur = { raw, hin:eh, key, maker:'エレ安城', makerNote:'', whole:true }; lastRaw.c = raw; LS.set('lastRaw', lastRaw);
+      renderSteps(); sound('read'); return;
+    }
     if(howMode() === 'contain'){
       // 入っていればOK：客先はQR全文を使うので、メーカー判定・抜き取りはしない
       if(seenAt(key)) return fail('同じ客先かんばんを2回読み取りました', `${edaTxt(raw)}前回の読取：${seenAt(key)}`, {hin:'', kind:'かんばん重複', raw});
@@ -690,6 +731,25 @@ function onScan(raw){
     // 「入っていればOK」では、社内かんばんは短い形式なので、客先かんばんの形なら受け付けない。
     // 位置指定（三五など）では、社内かんばんも客先と同じ長いQRなので、形では見分けず、①と全く同じQRを2回読んだときだけ受け付けない
     if(cur.whole ? looksCustomer(raw, cur.raw) : raw.trim() === String(cur.raw).trim()){ imeWarn('これは客先かんばんです。② 社内かんばんを読み取ってください'); sound('ng'); return; }   // ロックはせず、②のまま待つ
+    const ceh = eleHin(cur.raw);
+    if(ceh){
+      // エレ安城：社内かんばん（AAA,品番7桁,背番,収容数）の品番が、客先品番と同じならOK。背番号は見ない
+      if(eleHin(raw)){ imeWarn('これは客先かんばんです。② 社内かんばんを読み取ってください'); sound('ng'); return; }   // エレ安城の社内かんばんは短い形式なので、客先の形なら受け付けない（ロックはせず、②のまま待つ）
+      lastRaw.i = raw; LS.set('lastRaw', lastRaw);
+      const ih = innerFields(raw).hin;
+      if(!ih){
+        return fail('社内かんばんの品番が見つかりません', `社内かんばんのQRに品番がありません（読取内容：${raw.slice(0,40)}）`, {hin:ceh, inner:raw.slice(0,40), kind:'社内品番なし', raw:cur.raw});
+      }
+      if(norm(ih) !== norm(ceh)){
+        return fail('品番不一致（誤品の可能性）', `客先：${ceh}　／　社内：${ih}（エレ安城は品番だけで照合）`, {hin:ceh, inner:ih, kind:'品番不一致', raw:cur.raw});
+      }
+      readC[cur.key] = now(); LS.set('readC', readC);
+      addLog(ceh, ih, 'OK', cur.raw, ['エレ安城：品番で照合（背番号は見ない）',
+        cur.recheck ? `NG後の再照合OK（NG 通し番号 ${cur.ngNo}）` : ''].filter(Boolean).join(' / '));
+      showOk(`品番 ${ceh}`);
+      cur = null; recheck = null; LS.set('recheck', null); renderSteps(); beep(true);
+      return;
+    }
     if(cur.whole){
       // 入っていればOK：社内かんばんの「5桁-5桁」の品番が、客先かんばんのQR全文の中にあるか探す
       lastRaw.i = raw; LS.set('lastRaw', lastRaw);
@@ -913,6 +973,7 @@ function addLog(hin, inner, r, raw, note){
   if(r === 'OK' && raw) learnLen(raw);
   if(rec.day !== today) rollDay();
   if(r==='OK') todayStat.ok++; else todayStat.ng++;
+  fbEnqueue(rec);   // リアルタイム共有へも送る（失敗しても照合は止めない）
   if(viewDay === rec.day){ dayLogs.unshift(rec); renderLog(); }
   renderSteps();
   if(dbh) dbAdd(rec).then(()=>{ refreshSendState(); if(!document.querySelector(`#daySel option[value="${rec.day}"]`)) refreshDays(); }).catch(()=>alert('記録の保存に失敗しました。端末の空き容量を確認してください。'));
@@ -1022,7 +1083,7 @@ function findGaps(list){
     const e = l.r === 'OK' ? +(l.eda || edaOf(l.raw)) : 0, k = e ? groupOf(l.raw) : '';
     if(!k) continue;
     const a = runs[k] = runs[k] || [];
-    names[k] = {nb:l.nban || nbanOf(l.raw), lot:lotOf(l.raw), hin:l.hin};
+    names[k] = {nb:l.nban || nbanOf(l.raw), lot:lotOf(l.raw), hin:l.hin, ele:!!eleHin(l.raw)};
     let r = a[a.length-1];
     if(!r || r.set.has(e)){ r = {set:new Set(), seq:[]}; a.push(r); }
     r.set.add(e); r.seq.push(e);
@@ -1030,7 +1091,7 @@ function findGaps(list){
   for(const k in runs) runs[k].forEach((r, i) => {
     if(r.seq.length < 2) return;                                       // 1つだけでは向きが分からない
     const max = Math.max(...r.seq), min = Math.min(...r.seq), up = r.seq[0] < r.seq[1], miss = [];
-    for(let n = (up && names[k].nb) ? 1 : min; n < max; n++) if(!r.set.has(n)) miss.push(n);   // 増える向きの納番は1から数える
+    for(let n = (up && names[k].nb && !names[k].ele) ? 1 : min; n < max; n++) if(!r.set.has(n)) miss.push(n);   // 増える向きの納番は1から数える（エレ安城の連番は 7137 のような途中の数字から続くので、読んだ最小から数える）
     if(miss.length) out.push({key:k, hin:names[k].hin, nb:names[k].nb, lot:names[k].lot, lotNo:i+1, lots:runs[k].length, max, miss});
   });
   return out;
@@ -1413,7 +1474,7 @@ function openSettings(){
   f('cfgVol', String(cfg.vol||0.7)); f('cfgVib', cfg.vib||'1'); f('cfgSave', cfg.saveMode||'download'); f('cfgDayReset', cfg.dayReset||'0');
   f('cfgCmp',cfg.cmp); f('cfgHow', howMode()); f('cfgTerm', cfg.term||'auto'); f('cfgFast', cfg.fast||'fast'); f('cfgSeb', sebMode()); f('cfgPw',''); f('cfgDev', cfg.dev||'');
   mkWork = JSON.parse(JSON.stringify(makers())); capture = null; renderMakerTbl();
-  f('cfgDetFail', cfg.detFail||'lock');
+  f('cfgDetFail', cfg.detFail||'lock'); f('fbEmail', (LS.get('fb',{})||{}).email || 'shukka@itsuwa.local'); f('fbPass',''); fbRender();
   document.getElementById('viewMain').classList.add('hidden');
   document.getElementById('viewSettings').classList.remove('hidden');
 }
@@ -1720,6 +1781,160 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) check
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 function netState(){ document.getElementById('netBadge').classList.toggle('hidden', navigator.onLine); }
 window.addEventListener('online', netState); window.addEventListener('offline', netState); netState();
+/* ---------- リアルタイム共有（Firebase）2026.12.14 ----------
+   ・外部ライブラリは増やさず、Firebaseの窓口（REST）にfetchで送る
+   ・読んだ記録はまず送信待ち（gohin_fbq）に入れ、つながっているときに送る。送れたら待ちから外す
+   ・同じ記録は「端末名_通し番号」で1件だけ（二重に送っても増えない）
+   ・送れなくても照合・ロック・タブレット内の記録には一切影響させない */
+const FB = { key:'AIzaSyDsgLMNU4kryhz6SwgiN-M-3oYTQJKgcjg', project:'itsuwa-shukka', col:'scans' };
+let fbBusy = false, fbIdTok = '', fbIdExp = 0, fbErr = '';
+function fbAuth(){ return LS.get('fb', null); }              // {email, uid, refresh}（パスワードは持たない）
+function fbQ(){ return LS.get('fbq', []); }
+function fbEnqueue(rec){
+  try{
+    if(!fbAuth()) return;
+    const q = fbQ();
+    q.push({day:rec.day, t:rec.t, dev:rec.dev, no:rec.no, hin:rec.hin||'', inner:rec.inner||'', r:rec.r||'', raw:rec.raw||'', eda:rec.eda||'', nban:rec.nban||'', note:rec.note||'', mino:!!rec.mino});
+    LS.set('fbq', q); fbRender(); setTimeout(fbFlush, 0);
+  }catch(e){}
+}
+async function fbPost(url, body, form){
+  const r = await fetch(url, { method:'POST', headers:{'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json'}, body: form ? body : JSON.stringify(body) });
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ('HTTP ' + r.status));
+  return j;
+}
+async function fbLogin(){
+  const email = document.getElementById('fbEmail').value.trim(), pass = document.getElementById('fbPass').value;
+  if(!email || !pass){ alert('メールとパスワードを入れてください'); return; }
+  if(!navigator.onLine){ alert('オフラインです。Wi-Fiにつないでからログインしてください'); return; }
+  try{
+    const j = await fbPost('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + FB.key, {email, password:pass, returnSecureToken:true});
+    LS.set('fb', {email, uid:j.localId, refresh:j.refreshToken});
+    fbIdTok = j.idToken; fbIdExp = Date.now() + (+j.expiresIn - 60) * 1000; fbErr = '';
+    document.getElementById('fbPass').value = '';
+    fbRender(); alert('ログインしました。これから読んだ記録を共有データへも送ります'); fbFlush();
+  }catch(e){
+    const m = String(e.message||e);
+    alert(/INVALID|PASSWORD|EMAIL_NOT_FOUND|CREDENTIAL/.test(m) ? 'メールまたはパスワードが違います' : 'ログインできませんでした（' + m + '）');
+  }
+}
+function fbLogout(){
+  const n = fbQ().length;
+  if(!confirm(n ? `まだ送れていない記録が ${n} 件あります。ログアウトすると共有データへは送られません（タブレット内の記録は残ります）。ログアウトしますか？` : 'ログアウトしますか？')) return;
+  LS.set('fb', null); LS.set('fbq', []); fbIdTok = ''; fbIdExp = 0; fbRender();
+}
+async function fbToken(){
+  if(fbIdTok && Date.now() < fbIdExp) return fbIdTok;
+  const a = fbAuth(); if(!a) throw new Error('未ログイン');
+  const j = await fbPost('https://securetoken.googleapis.com/v1/token?key=' + FB.key, 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refresh), true);
+  a.refresh = j.refresh_token; LS.set('fb', a);
+  fbIdTok = j.id_token; fbIdExp = Date.now() + (+j.expires_in - 60) * 1000;
+  return fbIdTok;
+}
+function fbVal(v){
+  if(typeof v === 'boolean') return {booleanValue:v};
+  if(typeof v === 'number' && Number.isInteger(v)) return {integerValue:String(v)};
+  return {stringValue:String(v==null ? '' : v)};
+}
+function fbDocId(x){ return (String(x.dev||'nodev') + '_' + x.no).replace(/[\/\s]/g, '_'); }
+async function fbFlush(manual){
+  if(fbBusy || !fbAuth()) return;
+  if(!navigator.onLine){ if(manual) alert('オフラインです。つながったら自動で送ります'); return; }
+  let q = fbQ(); if(!q.length){ fbRender(); return; }
+  fbBusy = true;
+  try{
+    const tok = await fbToken();
+    // 送るたびに Firebase 側の時刻（srvAt）を付ける。受け取る側はこの時刻で新しい分を探す
+    // （タブレットごとに時計がずれていても、受け取り漏れが出ないように。2026.12.14-3）
+    while(q.length){
+      const part = q.slice(0, 100);
+      const base = `projects/${FB.project}/databases/(default)/documents/${FB.col}/`;
+      const writes = part.map(x => { const fields = {}; Object.keys(x).forEach(k => fields[k] = fbVal(x[k]));
+        fields.sentAt = {timestampValue: new Date().toISOString()};
+        return {update:{name: base + fbDocId(x), fields}, updateTransforms:[{fieldPath:'srvAt', setToServerValue:'REQUEST_TIME'}]}; });
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents:commit`, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + tok}, body:JSON.stringify({writes})});
+      if(!r.ok){
+        const j = await r.json().catch(()=>({}));
+        if(r.status === 401) fbIdTok = '';
+        throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+      }
+      q = fbQ(); q.splice(0, part.length); LS.set('fbq', q);
+    }
+    fbErr = '';
+  }catch(e){ fbErr = String(e.message||e); if(manual) alert('共有データへ送れませんでした（' + fbErr + '）。あとで自動で送り直します'); }
+  fbBusy = false; fbRender();
+}
+function fbRender(){
+  const a = fbAuth(), n = fbQ().length, b = document.getElementById('fbBadge'), st = document.getElementById('fbState');
+  if(st) st.textContent = !a ? '未ログイン（共有データへは送っていません）' : `ログイン中：${a.email}　／　未送信 ${n} 件${fbErr ? '　／　最後のエラー：' + fbErr : ''}`;
+  if(!b) return;
+  if(!a){ b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+  b.textContent = n ? (LANG === 'en' ? `☁ ${n} unsent` : `☁ 未送信 ${n}`) : '☁ 共有OK';
+  b.style.background = n ? (fbErr ? '#dc2626' : '#f59e0b') : '#16a34a';
+  b.style.color = n && !fbErr ? '#111' : '#fff';
+}
+window.addEventListener('online', () => fbFlush()); setInterval(fbFlush, 30 * 1000); fbRender(); setTimeout(fbFlush, 2000);
+/* ---------- ほかのタブレットとの重複（リアルタイム共有）2026.12.15-1 ----------
+   30秒ごとに、全タブレットの照合OKの記録のうち「前回より新しい分だけ」を受け取り、客先かんばんを読んだ瞬間に手元で照らし合わせる。
+   ほかの端末で読み済みなら、今の重複と同じロック（解除番号のみ）にする。受け取れないときは今まで通り（この端末の記録だけで判定）。
+   Firebaseの無料枠（読み取り 1日5万回）に収めるため（12/14に超えた）：
+   ・受け取った一覧と「どこまで受け取ったか」を端末に残し、開き直しても全部を読み直さない
+   ・前回の続きは Firebase 側の時刻（srvAt）で5秒だけ重ねて読む（前は60秒重ねて毎回読み直していた） */
+const FBSEEN = new Map();          // 客先QR全文 → {dev, t, s(受け取った記録のsrvAt)}
+let fbSeenCur = null, fbPullBusy = false;
+/* 2026.12.15-2：はじめての端末・長く閉じていた端末は「今日の0時か12時間前の早いほう」からだけ受け取る（前は36時間分を全部読んでいた）。
+   「どこまで受け取ったか」は小さい別のキー gohin_fbcur にも残す（一覧 gohin_fbseen が保存できなくても位置は消えない） */
+function fbSeenFloor(){ const d = new Date(); d.setHours(0,0,0,0); return new Date(Math.min(d.getTime(), Date.now() - 12*3600e3)).toISOString(); }
+(function(){ try{ const o = LS.get('fbseen', null); const lim = new Date(Date.now() - 36*3600e3).toISOString();
+  if(o && o.cur){ fbSeenCur = o.cur; (o.m || []).forEach(x => { if(x[3] >= lim) FBSEEN.set(x[0], {dev:x[1], t:x[2], s:x[3]}); }); }
+  const c = LS.get('fbcur', null); if(c && (!fbSeenCur || c > fbSeenCur)) fbSeenCur = c;
+  const fl = fbSeenFloor(); if(fbSeenCur && fbSeenCur < fl) fbSeenCur = fl; }catch(e){} })();
+function fbSeenSave(){ try{ if(fbSeenCur) LS.set('fbcur', fbSeenCur); }catch(e){}
+  try{ const lim = new Date(Date.now() - 36*3600e3).toISOString(), m = [];
+  for(const [k, v] of FBSEEN){ if(v.s >= lim) m.push([k, v.dev, v.t, v.s]); else FBSEEN.delete(k); }
+  LS.set('fbseen', {cur: fbSeenCur, m}); }catch(e){} }
+function fbSeenAt(key){
+  if(!FBSEEN.size) return null;
+  const hit = FBSEEN.get(key); if(hit) return hit;
+  if([...key].length < 20) return null;
+  for(const [k, v] of FBSEEN){ if(k.length >= 20 && (k.endsWith(key) || key.endsWith(k))) return v; }
+  return null;
+}
+async function fbPull(){
+  if(fbPullBusy || !fbAuth() || !navigator.onLine || document.hidden) return;
+  fbPullBusy = true;
+  try{
+    const tok = await fbToken();
+    const sv = (f, k) => { const x = f[k]; return x ? String(x.stringValue ?? x.integerValue ?? x.timestampValue ?? '') : ''; };
+    { const fl = fbSeenFloor(); if(!fbSeenCur || fbSeenCur < fl) fbSeenCur = fl; }
+    let changed = false;
+    for(let g = 0; g < 20; g++){
+      const from = new Date(new Date(fbSeenCur).getTime() - 5e3).toISOString();
+      const body = {structuredQuery:{from:[{collectionId:FB.col}], where:{fieldFilter:{field:{fieldPath:'srvAt'}, op:'GREATER_THAN', value:{timestampValue:from}}}, orderBy:[{field:{fieldPath:'srvAt'}, direction:'ASCENDING'}], limit:500}};
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents:runQuery`, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + tok}, body:JSON.stringify(body)});
+      if(!r.ok){ if(r.status === 401) fbIdTok = ''; break; }
+      const arr = await r.json();
+      const docs = (Array.isArray(arr) ? arr : []).filter(x => x.document).map(x => x.document.fields || {});
+      let last = fbSeenCur;
+      for(const f of docs){
+        const st = sv(f, 'srvAt'); if(st > last) last = st;
+        const dev = sv(f, 'dev'), raw = sv(f, 'raw').trim();
+        if(sv(f, 'r') !== 'OK' || !raw || dev === (cfg.dev || '')) continue;   // 自分の記録はこの端末の読取済みで見ている
+        if(!FBSEEN.has(raw)){ FBSEEN.set(raw, {dev: dev || '端末不明', t: sv(f, 't').slice(11) || sv(f, 't'), s: st}); changed = true; }
+      }
+      const more = docs.length === 500 && last > fbSeenCur;
+      if(last !== fbSeenCur){ fbSeenCur = last; changed = true; }
+      if(!more) break;
+    }
+    if(changed) fbSeenSave();
+  }catch(e){}
+  fbPullBusy = false;
+}
+setInterval(fbPull, 30 * 1000); setTimeout(fbPull, 3000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) fbPull(); });
+window.addEventListener('online', () => fbPull());
 </script>
 </body>
 </html>
