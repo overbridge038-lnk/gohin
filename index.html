@@ -60,7 +60,8 @@ h2{font-size:16px;margin:4px 0 10px}
 .hint{font-size:12px;color:var(--sub)}
 #ruler{font-family:monospace;font-size:14px;white-space:pre;overflow-x:auto;background:#f9fafb;padding:8px;border-radius:8px}
 /* ロック画面 */
-#lock{position:fixed;inset:0;background:var(--ng);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:100;text-align:center}
+#lock{position:fixed;inset:0;background:var(--ng);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding:20px;z-index:100;text-align:center;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#lock>:first-child{margin-top:auto}#lock>:last-child{margin-bottom:auto}   /* 短いときは真ん中、長いときは上から並べて、動かして読めるようにする */
 #lock.show{display:flex;animation:blink 1s infinite}
 @keyframes blink{50%{background:#991b1b}}
 #lock h2{font-size:44px;margin:0 0 10px}
@@ -106,7 +107,7 @@ h2{font-size:16px;margin:4px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.24-1</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
+  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.24-2</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
   <div><button id="langBtn" onclick="toggleLang()" style="margin-right:6px">English</button><button onclick="openSettings()" data-en="⚙ Settings">⚙ 設定</button></div>
 </header>
 <div id="updBand" class="hidden" onclick="applyUpdate()" style="background:#2563eb;color:#fff;font-weight:700;text-align:center;padding:10px;font-size:16px;cursor:pointer"></div>
@@ -859,6 +860,7 @@ function lockState(){ return {title:document.getElementById('lockTitle').textCon
 function lock(title, detail, ctx, resume){
   locked = true;
   lockCtx = Object.assign({kind:'', done:0, picks:[], times:[]}, ctx || {});
+  if(String(detail).length > 300) detail = String(detail).slice(0, 300) + '…（以下省略）';   // 長すぎる内容で、画面が埋まらないようにする
   lockCtx.title = title; lockCtx.detail = detail;
   if(!lockCtx.at) lockCtx.at = now();                  // NGが出た時刻（画面を開き直しても変わらない）
   document.getElementById('lockEn').textContent = 'ERROR — ' + ({'品番不一致':'Wrong part possible: part number does not match','背番号不一致':'Wrong part possible: back number does not match','かんばん重複':'Same customer kanban scanned twice','枝番の抜け':'Branch number skipped'}[lockCtx.kind] || 'Scan error') + '. STOP. Do not move the parts. Call a supervisor.';
@@ -1099,8 +1101,15 @@ function findGaps(list){
 // 「確認」ボタンで消した抜け（日付・納番・抜けた枝番が同じものは、再び出さない）
 const gapSig = g => `${viewDay}|${g.key}|${g.lotNo}|${g.miss.join(',')}`;
 function pendingGaps(){ const ok = LS.get('gapOk', {}); return findGaps(dayLogs).filter(g => !ok[gapSig(g)]); }
-function gapTxt(x){ return `${x.nb ? `納番 ${x.nb}（${x.hin}）` : x.lot ? `${x.hin}（ロット ${x.lot}）` : x.hin}${x.lots>1 ? `（${x.lotNo}回目）` : ''}：枝番 ${x.miss.join('、')} が未読取（${x.max}まで）`; }
-function gapTxtEn(x){ return `${x.nb ? 'Lot ' + x.nb + ' (' + x.hin + ')' : x.lot ? x.hin + ' (lot ' + x.lot + ')' : x.hin}${x.lots>1 ? ' #' + x.lotNo : ''}: branch no. ${x.miss.join(', ')} not scanned (up to ${x.max})`; }
+// 続く番号は、まとめて表示する（例：3、4、5、9 → 3～5、9）。何百も抜けていても、画面を埋めない
+function missRanges(miss, en){
+  const out = []; let a = null, b = null;
+  for(const n of miss){ if(a === null){ a = b = n; } else if(n === b + 1){ b = n; } else { out.push([a, b]); a = b = n; } }
+  if(a !== null) out.push([a, b]);
+  return out.map(([x, y]) => x === y ? String(x) : (y - x === 1 ? `${x}${en ? ', ' : '、'}${y}` : (en ? `${x}-${y} (${y - x + 1})` : `${x}～${y}（${y - x + 1}件）`))).join(en ? ', ' : '、');
+}
+function gapTxt(x){ return `${x.nb ? `納番 ${x.nb}（${x.hin}）` : x.lot ? `${x.hin}（ロット ${x.lot}）` : x.hin}${x.lots>1 ? `（${x.lotNo}回目）` : ''}：枝番 ${missRanges(x.miss)} が未読取（${x.max}まで・${x.miss.length}件）`; }
+function gapTxtEn(x){ return `${x.nb ? 'Lot ' + x.nb + ' (' + x.hin + ')' : x.lot ? x.hin + ' (lot ' + x.lot + ')' : x.hin}${x.lots>1 ? ' #' + x.lotNo : ''}: branch no. ${missRanges(x.miss, true)} not scanned (up to ${x.max}; ${x.miss.length} missing)`; }
 function markGapsOk(gs){ const ok = LS.get('gapOk', {}); gs.forEach(g => ok[gapSig(g)] = now()); LS.set('gapOk', ok); }
 function renderGaps(){
   const g = pendingGaps(), box = document.getElementById('gapBox');
@@ -1158,7 +1167,7 @@ function gapLock(raw){
   const last = dayLogs.find(l => l.r === 'OK' && groupOf(l.raw)); if(!last) return false;
   const lastKey = groupOf(last.raw); if(lastKey === key) return false;
   const gs = pendingGaps().filter(g => g.key === lastKey); if(!gs.length) return false;
-  lock('枝番が飛ばされています', gs.map(gapTxt).join(' ／ ') + '（解除したあと、もう一度かんばんを読み取ってください）', {kind:'枝番の抜け', no:'', raw:last.raw, hin:last.hin, gaps:gs.map(g => ({sig:gapSig(g)}))});
+  lock('枝番が飛ばされています', '解除したあと、もう一度かんばんを読み取ってください。　' + gs.map(gapTxt).join(' ／ '), {kind:'枝番の抜け', no:'', raw:last.raw, hin:last.hin, gaps:gs.map(g => ({sig:gapSig(g)}))});
   return true;
 }
 async function refreshDays(){
