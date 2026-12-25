@@ -107,7 +107,7 @@ h2{font-size:16px;margin:4px 0 10px}
 </head>
 <body>
 <header>
-  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.24-2</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
+  <h1><span data-en="Wrong-Part Check">誤品照合</span> <span id="verBadge" style="font-size:12px;font-weight:400;color:#d1d5db">ver.2026.12.24-3</span> <span id="devBadge" style="font-size:13px;background:#374151;padding:2px 8px;border-radius:999px;margin-left:4px"></span> <span id="fbBadge" class="hidden" onclick="fbFlush(true)" style="font-size:12px;padding:2px 8px;border-radius:999px;margin-left:4px;cursor:pointer"></span> <span id="netBadge" class="hidden" style="font-size:12px;background:#f59e0b;color:#111;padding:2px 8px;border-radius:999px;margin-left:6px">オフライン</span></h1>
   <div><button id="langBtn" onclick="toggleLang()" style="margin-right:6px">English</button><button onclick="openSettings()" data-en="⚙ Settings">⚙ 設定</button></div>
 </header>
 <div id="updBand" class="hidden" onclick="applyUpdate()" style="background:#2563eb;color:#fff;font-weight:700;text-align:center;padding:10px;font-size:16px;cursor:pointer"></div>
@@ -863,7 +863,7 @@ function lock(title, detail, ctx, resume){
   if(String(detail).length > 300) detail = String(detail).slice(0, 300) + '…（以下省略）';   // 長すぎる内容で、画面が埋まらないようにする
   lockCtx.title = title; lockCtx.detail = detail;
   if(!lockCtx.at) lockCtx.at = now();                  // NGが出た時刻（画面を開き直しても変わらない）
-  document.getElementById('lockEn').textContent = 'ERROR — ' + ({'品番不一致':'Wrong part possible: part number does not match','背番号不一致':'Wrong part possible: back number does not match','かんばん重複':'Same customer kanban scanned twice','枝番の抜け':'Branch number skipped'}[lockCtx.kind] || 'Scan error') + '. STOP. Do not move the parts. Call a supervisor.';
+  document.getElementById('lockEn').textContent = 'ERROR — ' + ({'品番不一致':'Wrong part possible: part number does not match','背番号不一致':'Wrong part possible: back number does not match','かんばん重複':'Same customer kanban scanned twice','枝番の抜け':'Branch number skipped'}[lockCtx.kind] || 'Scan error') + '. STOP. Do not move the parts. Call a supervisor.' + (lockCtx.kind === '枝番の抜け' ? ' (Backorder items? Press "Start backorder mode" first.)' : '');
   document.getElementById('lockTitle').textContent = title;
   document.getElementById('lockDetail').textContent = detail;
   document.getElementById('lockPw').value = '';
@@ -902,6 +902,7 @@ function tryUnlock(){
   if(!lockCtx || lockCtx.done < stepsOf(lockCtx).length) return;   // 手順が全部終わるまで解除できない
   const v = toHalf(document.getElementById('lockPw').value).trim();
   if(v === toHalf(String(cfg.pw)).trim()){
+    const wasGap = lockCtx.kind === '枝番の抜け';
     addUnlockLog(lockCtx);
     if(lockCtx.gaps){ const ok = LS.get('gapOk', {}); lockCtx.gaps.forEach(g => ok[g.sig] = now()); LS.set('gapOk', ok); }
     locked = false; clearInterval(lock.t); LS.set('lockState', null); lockCtx = null;
@@ -910,6 +911,7 @@ function tryUnlock(){
     lastScan = {v:'', t:0};
     renderSteps();
     focusInput();
+    if(wasGap) askOkNg('未納分ですか？', '未納分を続けて読む場合は、<b>先に「未納処理を始める」を押してください</b>（押さないと、また、ロックされます）。<br>ふつうの出荷なら、そのまま、もう一度かんばんを読み取ってください。<br><span style="color:#5b6470">Backorder items? Press "Start backorder mode" first.</span>', false);
   }else{
     document.getElementById('lockErr').textContent = '番号が違います';
     document.getElementById('lockPw').value = '';
@@ -1167,7 +1169,7 @@ function gapLock(raw){
   const last = dayLogs.find(l => l.r === 'OK' && groupOf(l.raw)); if(!last) return false;
   const lastKey = groupOf(last.raw); if(lastKey === key) return false;
   const gs = pendingGaps().filter(g => g.key === lastKey); if(!gs.length) return false;
-  lock('枝番が飛ばされています', '解除したあと、もう一度かんばんを読み取ってください。　' + gs.map(gapTxt).join(' ／ '), {kind:'枝番の抜け', no:'', raw:last.raw, hin:last.hin, gaps:gs.map(g => ({sig:gapSig(g)}))});
+  lock('枝番が飛ばされています', '【未納分を読むときは、先に「未納処理を始める」を押してください】　解除したあと、もう一度かんばんを読み取ってください。　' + gs.map(gapTxt).join(' ／ '), {kind:'枝番の抜け', no:'', raw:last.raw, hin:last.hin, gaps:gs.map(g => ({sig:gapSig(g)}))});
   return true;
 }
 async function refreshDays(){
